@@ -1,0 +1,32 @@
+import { NextRequest, NextResponse } from "next/server";
+import { fetchAllPlayersFromJLeague } from "@/lib/jleague/scraper";
+import { writeCache } from "@/lib/jleague/cache";
+import type { LeagueDivision } from "@/lib/jleague/types";
+import { CURRENT_SEASON } from "@/lib/jleague/constants";
+
+export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => ({}));
+  const leagueParam = body.leagues || request.nextUrl.searchParams.get("leagues") || "J1,J2,J3";
+  const season = Number(body.season || request.nextUrl.searchParams.get("season")) || CURRENT_SEASON;
+  const leagues = leagueParam.split(",") as LeagueDivision[];
+
+  try {
+    const result = await fetchAllPlayersFromJLeague(leagues, season);
+    writeCache({
+      players: result.players,
+      lastUpdated: new Date().toISOString(),
+      season,
+      fetchedLeagues: leagues,
+      totalApiCalls: result.requestCount,
+    });
+    return NextResponse.json({
+      success: true,
+      message: `${result.players.length}人の選手データを取得しました`,
+      playerCount: result.players.length,
+      leagueBreakdown: result.leagueBreakdown,
+    });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Unknown error";
+    return NextResponse.json({ error: message, success: false }, { status: 500 });
+  }
+}
