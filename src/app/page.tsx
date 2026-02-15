@@ -17,6 +17,7 @@ export default function JLeaguePage() {
   const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [failedTeams, setFailedTeams] = useState<{ name: string; league: string }[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const fetchStatus = useCallback(async () => {
@@ -58,16 +59,21 @@ export default function JLeaguePage() {
   const handleSync = async (leagues?: string) => {
     setSyncing(true);
     setError(null);
+    setFailedTeams([]);
     try {
       const res = await fetch("/api/jleague/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ leagues }),
       });
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        setError(data?.message ?? "同期に失敗しました");
+        setError(data?.error ?? data?.message ?? "同期に失敗しました");
+        if (data?.failedTeams) setFailedTeams(data.failedTeams);
         return;
+      }
+      if (data?.failedTeams?.length > 0) {
+        setFailedTeams(data.failedTeams);
       }
       await fetchPlayers();
       await fetchStatus();
@@ -114,6 +120,16 @@ export default function JLeaguePage() {
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 text-sm">
             {error}
+          </div>
+        )}
+
+        {/* Failed teams warning */}
+        {failedTeams.length > 0 && !error && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-sm">
+            <p className="font-medium mb-1">一部のチームの取得に失敗しました（{failedTeams.length}チーム）:</p>
+            <p className="text-amber-600">
+              {failedTeams.map((t) => `${t.name}(${t.league})`).join("、")}
+            </p>
           </div>
         )}
 

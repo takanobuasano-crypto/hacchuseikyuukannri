@@ -12,6 +12,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await fetchAllPlayersFromJLeague(leagues, season);
+    if (result.players.length === 0 && result.failedTeams.length > 0) {
+      return NextResponse.json({
+        success: false,
+        error: "すべてのチームの取得に失敗しました",
+        failedTeams: result.failedTeams,
+      }, { status: 502 });
+    }
     writeCache({
       players: result.players,
       lastUpdated: new Date().toISOString(),
@@ -24,6 +31,7 @@ export async function POST(request: NextRequest) {
       message: `${result.players.length}人の選手データを取得しました`,
       playerCount: result.players.length,
       leagueBreakdown: result.leagueBreakdown,
+      failedTeams: result.failedTeams,
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";

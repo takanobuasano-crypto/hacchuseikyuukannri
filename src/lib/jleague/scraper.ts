@@ -2,11 +2,46 @@ import * as cheerio from "cheerio";
 import type { Player, LeagueDivision, Position } from "./types";
 import { JLEAGUE_BASE, TEAMS, type TeamInfo } from "./constants";
 
-const DELAY_MS = 1000;
+const DELAY_MS = 500;
 const PLAYERS_PER_PAGE = 50;
+const CONCURRENCY = 3;
+const MAX_RETRIES = 3;
+const FETCH_TIMEOUT_MS = 15000;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(
+  url: string,
+  options: RequestInit,
+  retries = MAX_RETRIES
+): Promise<Response> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (!res.ok && attempt < retries) {
+        const backoff = DELAY_MS * Math.pow(2, attempt);
+        console.warn(`Fetch failed (${res.status}), retrying in ${backoff}ms... (${attempt + 1}/${retries})`);
+        await delay(backoff);
+        continue;
+      }
+      return res;
+    } catch (err) {
+      if (attempt < retries) {
+        const backoff = DELAY_MS * Math.pow(2, attempt);
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`Fetch error: ${msg}, retrying in ${backoff}ms... (${attempt + 1}/${retries})`);
+        await delay(backoff);
+      } else {
+        throw err;
+      }
+    }
+  }
+  throw new Error(`Failed after ${retries + 1} attempts: ${url}`);
 }
 
 function parsePosition(pos: string): Position | null {
@@ -129,7 +164,7 @@ async function fetchTeamPlayers(
     url.searchParams.set("limit", String(PLAYERS_PER_PAGE));
     url.searchParams.set("page", String(page));
 
-    const res = await fetch(url.toString(), {
+    const res = await fetchWithRetry(url.toString(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
         "X-Requested-With": "XMLHttpRequest",
@@ -161,7 +196,7 @@ async function fetchManager(
   year: number
 ): Promise<Player | null> {
   try {
-    const res = await fetch(`${JLEAGUE_BASE}/club/${team.slug}/`, {
+    const res = await fetchWithRetry(`${JLEAGUE_BASE}/club/${team.slug}/`, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
       },
@@ -210,38 +245,66 @@ async function fetchManager(
   }
 }
 
-export async function fetchAllPlayersFromJLeague(
-  leagues: LeagueDivision[],
-  year: number
-): Promise<{
+async function processInBatches<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let i = 0; i < items.length; i += concurrency) {
+    const batch = items.slice(i, i + concurrency);
+    const batchResults = await Promise.all(batch.map(fn));
+    results.push(...batchResults);
+    if (i + concurrency < items.length) {
+      await delay(DELAY_MS);
+    }
+  }
+  return results;
+}
+
+export type FetchResult = {
   players: Player[];
   requestCount: number;
   leagueBreakdown: Record<LeagueDivision, number>;
-}> {
+  failedTeams: { name: string; league: LeagueDivision; error: string }[];
+};
+
+export async function fetchAllPlayersFromJLeague(
+  leagues: LeagueDivision[],
+  year: number
+): Promise<FetchResult> {
   const allPlayers: Player[] = [];
   const breakdown: Record<LeagueDivision, number> = { J1: 0, J2: 0, J3: 0 };
+  const failedTeams: FetchResult["failedTeams"] = [];
   let requestCount = 0;
 
   const teamsToFetch = TEAMS.filter((t) => leagues.includes(t.league));
 
-  for (let i = 0; i < teamsToFetch.length; i++) {
-    const team = teamsToFetch[i];
+  const results = await processInBatches(teamsToFetch, CONCURRENCY, async (team) => {
     console.log(`Fetching ${team.fullName} (${team.league})...`);
-
-    const [players, manager] = await Promise.all([
-      fetchTeamPlayers(team.id, team.fullName, team.league, year),
-      fetchManager(team, year),
-    ]);
-
-    if (manager) allPlayers.push(manager);
-    allPlayers.push(...players);
-    breakdown[team.league] += players.length + (manager ? 1 : 0);
-    requestCount += 2;
-
-    if (i < teamsToFetch.length - 1) {
-      await delay(DELAY_MS);
+    try {
+      const [players, manager] = await Promise.all([
+        fetchTeamPlayers(team.id, team.fullName, team.league, year),
+        fetchManager(team, year),
+      ]);
+      return { team, players, manager, error: null };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Failed to fetch ${team.fullName}: ${msg}`);
+      return { team, players: [] as Player[], manager: null, error: msg };
     }
+  });
+
+  for (const { team, players, manager, error } of results) {
+    if (error) {
+      failedTeams.push({ name: team.fullName, league: team.league, error });
+    } else {
+      if (manager) allPlayers.push(manager);
+      allPlayers.push(...players);
+      breakdown[team.league] += players.length + (manager ? 1 : 0);
+    }
+    requestCount += 2;
   }
 
-  return { players: allPlayers, requestCount, leagueBreakdown: breakdown };
+  return { players: allPlayers, requestCount, leagueBreakdown: breakdown, failedTeams };
 }
