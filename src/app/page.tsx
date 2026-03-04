@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import type { Player, PlayerFilters, CacheStatus, LeagueDivision } from "@/lib/jleague/types";
-import { filterPlayers, deriveFilterOptions, EMPTY_FILTERS } from "@/lib/jleague/filters";
+import type { Player, CacheStatus, LeagueDivision } from "@/lib/jleague/types";
+import { TEAMS } from "@/lib/jleague/constants";
 import SyncButton from "@/components/jleague/SyncButton";
-import SearchFilters from "@/components/jleague/SearchFilters";
 import PlayerCard from "@/components/jleague/PlayerCard";
+import PlayerModal from "@/components/jleague/PlayerModal";
+import ClubHeader from "@/components/jleague/ClubHeader";
 import LeagueStats from "@/components/jleague/LeagueStats";
 
 const PAGE_SIZE = 30;
@@ -13,12 +14,14 @@ const PAGE_SIZE = 30;
 export default function JLeaguePage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [status, setStatus] = useState<CacheStatus | null>(null);
-  const [filters, setFilters] = useState<PlayerFilters>(EMPTY_FILTERS);
+  const [search, setSearch] = useState("");
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [failedTeams, setFailedTeams] = useState<{ name: string; league: string }[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -56,7 +59,7 @@ export default function JLeaguePage() {
     fetchPlayers();
   }, [fetchStatus, fetchPlayers]);
 
-  const handleSync = async (leagues?: string) => {
+  const handleSync = async (leagues?: string, teamIds?: number[]) => {
     setSyncing(true);
     setError(null);
     setFailedTeams([]);
@@ -64,7 +67,7 @@ export default function JLeaguePage() {
       const res = await fetch("/api/jleague/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ leagues }),
+        body: JSON.stringify({ leagues, teamIds }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -77,6 +80,11 @@ export default function JLeaguePage() {
       }
       await fetchPlayers();
       await fetchStatus();
+      // Auto-filter to the synced team
+      if (teamIds && teamIds.length === 1) {
+        setSelectedTeamId(teamIds[0]);
+        setSearch("");
+      }
     } catch {
       setError("同期中にエラーが発生しました");
     } finally {
@@ -84,8 +92,32 @@ export default function JLeaguePage() {
     }
   };
 
-  const filtered = useMemo(() => filterPlayers(players, filters), [players, filters]);
-  const filterOptions = useMemo(() => deriveFilterOptions(players), [players]);
+  // Teams available in cache (for the dropdown)
+  const availableTeams = useMemo(() => {
+    const map = new Map<number, { id: number; name: string; league: LeagueDivision }>();
+    for (const p of players) {
+      if (!map.has(p.teamId)) {
+        map.set(p.teamId, { id: p.teamId, name: p.teamName, league: p.league });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "ja"));
+  }, [players]);
+
+  const filtered = useMemo(() => {
+    let result = players;
+    if (selectedTeamId !== null) {
+      result = result.filter((p) => p.teamId === selectedTeamId);
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      result = result.filter((p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.teamName.toLowerCase().includes(q) ||
+        (p.previousTeams && p.previousTeams.some((t) => t.toLowerCase().includes(q)))
+      );
+    }
+    return result;
+  }, [players, selectedTeamId, search]);
 
   const leagueBreakdown = useMemo(() => {
     const breakdown: Record<LeagueDivision, number> = { J1: 0, J2: 0, J3: 0 };
@@ -99,13 +131,17 @@ export default function JLeaguePage() {
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [filters]);
+  }, [search, selectedTeamId]);
 
   const handleShowMore = () => {
     setVisibleCount((prev) => prev + PAGE_SIZE);
   };
 
   return (
+    <>
+    {selectedPlayer && (
+      <PlayerModal player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />
+    )}
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50">
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
         {/* Header */}
@@ -147,8 +183,38 @@ export default function JLeaguePage() {
           </div>
         ) : (
           <>
-            {/* Filters */}
-            <SearchFilters filters={filters} options={filterOptions} onChange={setFilters} />
+            {/* Club header banner */}
+            {selectedTeamId !== null && (
+              <ClubHeader teamId={selectedTeamId} players={players} />
+            )}
+
+            {/* Club selector & Search */}
+            <div className="flex gap-2">
+              <select
+                value={selectedTeamId ?? ""}
+                onChange={(e) => setSelectedTeamId(e.target.value ? Number(e.target.value) : null)}
+                className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white min-w-[180px]"
+              >
+                <option value="">すべてのクラブ</option>
+                {(["J1", "J2", "J3"] as const).map((league) => {
+                  const teams = availableTeams.filter((t) => t.league === league);
+                  return teams.length > 0 ? (
+                    <optgroup key={league} label={league}>
+                      {teams.map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                    </optgroup>
+                  ) : null;
+                })}
+              </select>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="選手名・経歴で検索..."
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              />
+            </div>
 
             {/* Stats */}
             <LeagueStats total={players.length} filtered={filtered.length} leagueBreakdown={leagueBreakdown} />
@@ -162,7 +228,7 @@ export default function JLeaguePage() {
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {visible.map((player) => (
-                    <PlayerCard key={player.id} player={player} />
+                    <PlayerCard key={player.id} player={player} onClick={() => setSelectedPlayer(player)} />
                   ))}
                 </div>
 
@@ -182,5 +248,6 @@ export default function JLeaguePage() {
         )}
       </div>
     </div>
+    </>
   );
 }
