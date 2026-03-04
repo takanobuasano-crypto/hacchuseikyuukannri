@@ -1,0 +1,290 @@
+.embS {
+    background: url("https://www.jleague.jp/img/common/team_emb_s.png") no-repeat;
+    background-size: 200px auto;
+    display: block;
+    height: 25px;
+    overflow: hidden;
+    text-indent: 100%;
+    white-space: nowrap;
+    width: 25px;
+    background-position: -9999px -9999px;
+}
+.embS.embCon, .embS.embSapporo {
+    background-position: 0px 0px;
+}
+.embS.embBla, .embS.embAkita {
+    background-position: -25px 0px;
+}
+.embS.embGrm, .embS.embMorioka {
+    background-position: -50px 0px;
+}
+.embS.embVeg, .embS.embSendai {
+    background-position: -75px 0px;
+}
+.embS.embMon, .embS.embYamagata {
+    background-position: -100px 0px;
+}
+.embS.embFku, .embS.embFukushima {
+    background-position: -125px 0px;
+}
+.embS.embAnt, .embS.embKashima {
+    background-position: -150px 0px;
+}
+.embS.embHol, .embS.embMito {
+    background-position: -175px 0px;
+}
+.embS.embToc, .embS.embTochigi {
+    background-position: -0px -25px;
+}
+.embS.embThe, .embS.embKusatsu {
+    background-position: -25px -25px;
+}
+.embS.embRed, .embS.embUrawa {
+    background-position: -50px -25px;
+}
+.embS.embArd, .embS.embOmiya {
+    background-position: -75px -25px;
+}
+.embS.embJef, .embS.embChiba {
+    background-position: -100px -25px;
+}
+.embS.embRey, .embS.embKashiwa {
+    background-position: -125px -25px;
+}
+.embS.embFct, .embS.embFtokyo, .embS.embFctokyo {
+    background-position: -150px -25px;
+}
+.embS.embVer, .embS.embTokyov {
+    background-position: -175px -25px;
+}
+.embS.embFcm, .embS.embMachida {
+    background-position: 0px -50px;
+}
+.embS.embFro, .embS.embKawasakif {
+    background-position: -25px -50px;
+}
+.embS.embMar, .embS.embYokohamafm {
+    background-position: -50px -50px;
+}
+.embS.embYfc, .embS.embYokohamafc {
+    background-position: -75px -50px;
+}
+.embS.embYsc, .embS.embYsyokohama, .embS.embYsccyokohama {
+    background-position: -100px -50px;
+}
+.embS.embSgm, .embS.embSagamihara {
+    background-position: -125px -50px;
+}
+.embS.embBel, .embS.embShonan {
+    background-position: -150px -50px;
+}
+.embS.embVen, .embS.embKofu {
+    background-position: -175px -50px;
+}
+.embS.embNgp, .embS.embNagano {
+    background-position: 0px -75px;
+}
+.embS.embMfc, .embS.embMatsumoto {
+    background-position: -25px -75px;
+}
+.embS.embAlb, .embS.embNiigata {
+    background-position: -50px -75px;
+}
+.embS.embKat, .embS.embToyama {
+    background-position: -75px -75px;
+}
+.embS.embZwk, .embS.embKanazawa {
+    background-position: -100px -75px;
+}
+.embS.embSpu, .embS.embShimizu {
+    background-position: -125px -75px;
+}
+.embS.embJub, .embS.embIwata {
+    background-position: -150px -75px;
+}
+.embS.embFmy, .embS.embFujieda {
+    background-position: -175px -75px;
+}
+.embS.embGra, .embS.embNagoya {
+    background-position: 0px -100px;
+}
+.embS.embFcg, .embS.embGifu {
+    background-position: -25px -100px;
+}
+.embS.embPur, .embS.embKyoto {
+    background-position: -50px -100px;
+}
+.embS.embGam, .embS.embGosaka {
+    background-position: -75px -100px;
+}
+.embS.embCer, .embS.embCosaka {
+    background-position: -100px -100px;
+}
+.embS.embVis, .embS.embKobe {
+    background-position: -125px -100px;
+}
+.embS.embGat, .embS.embTottori {
+    background-position: -150px -100px;
+}
+.embS.embFag, .embS.embOkayama {
+    background-position: -175px -100px;
+}
+.embS.embSan, .embS.embHiroshima {
+    background-position: 0px -125px;
+}
+.embS.embKam, .embS.embSanuki {
+    background-position: -25px -125px;
+}
+.embS.embIma, .embS.embImabari {
+    background-position: -150px -225px;
+}
+.embS.embMiyazaki {
+    background-position: -175px -225px;
+}
+.embS.embVor, .embS.embTokushima {
+    background-position: -50px -125px;
+}
+.embS.embEfc, .embS.embEhime {
+    background-position: -75px -125px;
+}
+.embS.embAvi, .embS.embFukuoka {
+    background-position: -100px -125px;
+}
+.embS.embGkk, .embS.embKitakyushu {
+    background-position: -125px -125px;
+}
+.embS.embSag, .embS.embTosu {
+    background-position: -150px -125px;
+}
+.embS.embVvn, .embS.embNagasaki {
+    background-position: -175px -125px;
+}
+.embS.embRoa, .embS.embKumamoto {
+    background-position: 0px -150px;
+}
+.embS.embTri, .embS.embOita {
+    background-position: -25px -150px;
+}
+.embS.embFcr, .embS.embRyukyu {
+    background-position: -50px -150px;
+}
+.embS.embU22, .embS.embJ22 {
+    background-position: -75px -150px;
+}
+.embS.embRya, .embS.embYam, .embS.embYamaguchi {
+    background-position: -100px -150px;
+}
+.embS.embJEONBUKHYUNDAIMOTORS, .embS.embJEO {
+    background-position: -125px -150px;
+}
+.embS.embNagasaki, .embS.embVnn {
+    background-position: -175px -125px;
+}
+.embS.embSHANDONGLUNENGFC, .embS.embSHD {
+    background-position: -150px -150px;
+}
+.embS.embBINHDUONG, .embS.embBIN {
+    background-position: -175px -150px;
+}
+.embS.embSEONGNAMFC, .embS.embSEG {
+    background-position: 0px -175px;
+}
+.embS.embBURIRAMUNITED, .embS.embBUR {
+    background-position: -25px -175px;
+}
+.embS.embGUANGZHOURF, .embS.embGRF {
+    background-position: -50px -175px;
+}
+.embS.embBEIJINGGUOAN, .embS.embBEI {
+    background-position: -75px -175px;
+}
+.embS.embSUWONSAMSUNGFC, .embS.embSUW {
+    background-position: -100px -175px;
+}
+.embS.embBRISBANEROAR, .embS.embBRI {
+    background-position: -125px -175px;
+}
+.embS.embGUANGZHOUEVERGRANDE, .embS.embGUA {
+    background-position: -150px -175px;
+}
+.embS.embFCSEOUL, .embS.embSEO {
+    background-position: -175px -175px;
+}
+.embS.embWESTERNSYDNEYWANDERERS, .embS.embWSW {
+    background-position: 0px -200px;
+}
+.embS.embALA {
+    background-position: -25px -200px;
+}
+.embS.embAUCKLANDCITY {
+    background-position: -50px -200px;
+}
+.embS.embCLUBAMERICA {
+    background-position: -75px -200px;
+}
+.embS.embBARCELONA {
+    background-position: -100px -200px;
+}
+.embS.embRIVERPLATE {
+    background-position: -125px -200px;
+}
+.embS.embTPMAZEMBE {
+    background-position: -150px -200px;
+}
+.embS.embKAGOSHIMA, .embS.embKagoshima {
+    background-position: -175px -200px;
+}
+.embS.embGosaka23,.embS.embGamba_u23 {
+    background-position: 0px -225px;
+}
+.embS.embFctokyo23,.embS.embFtokyo_u23 {
+    background-position: -25px -225px;
+}
+.embS.embCosaka23,.embS.embCosaka_u23 {
+    background-position: -50px -225px;
+}
+.embS.embAzu,.embS.embNumazu {
+    background-position: -100px -225px;
+}
+.embS.embHac,.embS.embHachinohe {
+    background-position: -125px -225px;
+}
+.embS.embIwk, .embS.embIwaki {
+    background-position: 0px -251px;
+}
+.embS.embFCosaka,.embS.embFosaka {
+    background-position: -25px -250px;
+}
+.embS.embNaraCLUB,.embS.embNara {
+    background-position: -50px -251px;
+}
+.embS.embTochigic {
+    background-position: -75px -251px;
+}
+.embS.embKochi {
+    background-position: -100px -251px;
+}
+.embS.embShiga {
+    background-position: -125px -251px;
+}
+.embS.embJleague {
+    background-image: url(/img/common/embJleague_m.png);
+    -webkit-background-size: 25px 25px;
+    background-size: 25px 25px;
+    background-position: 0 0;
+}
+.embS.embAnother {
+    background: url("/img/common/team_emb_another_s.png") no-repeat;
+    background-size: 200px auto;
+    background-position: 0 0;
+}
+.embS.embFlag {
+    background: url("/img/common/flag_emb_s.png") no-repeat;
+    background-size: 200px auto;
+		background-position: -999999px -999999px;
+}
+.embS.embNone {
+    background-image: url("/img/common/none_emb_s.png");
+    background-size: 25px 25px;
+    background-position: 0 0;
+}
