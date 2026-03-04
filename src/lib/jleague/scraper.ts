@@ -2,9 +2,9 @@ import * as cheerio from "cheerio";
 import type { Player, LeagueDivision, Position } from "./types";
 import { JLEAGUE_BASE, TEAMS, type TeamInfo } from "./constants";
 
-const DELAY_MS = 500;
+const DELAY_MS = 200;
 const PLAYERS_PER_PAGE = 50;
-const CONCURRENCY = 3;
+const CONCURRENCY = 6;
 const MAX_RETRIES = 3;
 const FETCH_TIMEOUT_MS = 15000;
 
@@ -101,6 +101,12 @@ function parsePlayersFromHtml(
       photo = JLEAGUE_BASE + photo;
     }
 
+    // Extract emblem class from <span class="embS embXxx">
+    const embSpan = $(cells[1]).find("span.embS");
+    const embClasses = embSpan.attr("class") || "";
+    const embMatch = embClasses.match(/emb(?!S\b)\w+/);
+    const teamEmblemClass = embMatch ? embMatch[0] : null;
+
     const name = $(cells[5]).text().trim().replace(/\s+/g, " ");
     const position = parsePosition($(cells[6]).text().trim());
     const nationality = $(cells[7]).text().trim() || null;
@@ -128,15 +134,18 @@ function parsePlayersFromHtml(
       teamId,
       teamName,
       teamLogo,
+      teamEmblemClass,
       leagueId: 0,
       league,
       position,
       number,
+      season: year,
       appearances,
       goals,
       assists: null,
       yellowCards: null,
       redCards: null,
+      previousTeams: null,
     });
   });
 
@@ -191,6 +200,7 @@ async function fetchTeamPlayers(
   return allPlayers;
 }
 
+
 async function fetchManager(
   team: TeamInfo,
   year: number
@@ -230,15 +240,18 @@ async function fetchManager(
       teamId: team.id,
       teamName: team.fullName,
       teamLogo,
+      teamEmblemClass: null,
       leagueId: 0,
       league: team.league,
       position: "HC",
       number: null,
+      season: year,
       appearances: null,
       goals: null,
       assists: null,
       yellowCards: null,
       redCards: null,
+      previousTeams: null,
     };
   } catch {
     return null;
@@ -271,14 +284,18 @@ export type FetchResult = {
 
 export async function fetchAllPlayersFromJLeague(
   leagues: LeagueDivision[],
-  year: number
+  year: number,
+  teamIds?: number[]
 ): Promise<FetchResult> {
   const allPlayers: Player[] = [];
   const breakdown: Record<LeagueDivision, number> = { J1: 0, J2: 0, J3: 0 };
   const failedTeams: FetchResult["failedTeams"] = [];
   let requestCount = 0;
 
-  const teamsToFetch = TEAMS.filter((t) => leagues.includes(t.league));
+  let teamsToFetch = TEAMS.filter((t) => leagues.includes(t.league));
+  if (teamIds && teamIds.length > 0) {
+    teamsToFetch = teamsToFetch.filter((t) => teamIds.includes(t.id));
+  }
 
   const results = await processInBatches(teamsToFetch, CONCURRENCY, async (team) => {
     console.log(`Fetching ${team.fullName} (${team.league})...`);

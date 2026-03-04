@@ -1,14 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import type { CacheStatus } from "@/lib/jleague/types";
+import { TEAMS } from "@/lib/jleague/constants";
 
 type Props = {
   status: CacheStatus | null;
   syncing: boolean;
-  onSync: (leagues?: string) => void;
+  onSync: (leagues?: string, teamIds?: number[]) => void;
 };
 
 export default function SyncButton({ status, syncing, onSync }: Props) {
+  const [selectedTeam, setSelectedTeam] = useState<string>("");
+
   const formatDate = (iso: string) => {
     const d = new Date(iso);
     return d.toLocaleString("ja-JP", {
@@ -18,6 +22,14 @@ export default function SyncButton({ status, syncing, onSync }: Props) {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const handleTeamSync = () => {
+    if (!selectedTeam) return;
+    const team = TEAMS.find((t) => String(t.id) === selectedTeam);
+    if (team) {
+      onSync(team.league, [team.id]);
+    }
   };
 
   return (
@@ -41,7 +53,7 @@ export default function SyncButton({ status, syncing, onSync }: Props) {
             </div>
           ) : (
             <div className="text-sm text-gray-500">
-              データがありません。「全リーグ同期」ボタンでJリーグ公式サイトからデータを取得してください。
+              データがありません。クラブを選んで同期するか、リーグ単位で同期してください。
             </div>
           )}
         </div>
@@ -83,9 +95,38 @@ export default function SyncButton({ status, syncing, onSync }: Props) {
           </button>
         </div>
       </div>
+
+      {/* Team-level sync */}
+      <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100">
+        <select
+          value={selectedTeam}
+          onChange={(e) => setSelectedTeam(e.target.value)}
+          disabled={syncing}
+          className="flex-1 text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white disabled:opacity-50"
+        >
+          <option value="">クラブを選択...</option>
+          {(["J1", "J2", "J3"] as const).map((league) => (
+            <optgroup key={league} label={league}>
+              {TEAMS.filter((t) => t.league === league).map((team) => (
+                <option key={team.id} value={String(team.id)}>
+                  {team.fullName}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <button
+          onClick={handleTeamSync}
+          disabled={syncing || !selectedTeam}
+          className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium whitespace-nowrap"
+        >
+          このクラブを同期
+        </button>
+      </div>
+
       {syncing && (
         <p className="text-xs text-amber-600 mt-2">
-          Jリーグ公式サイトからデータを取得中です。全リーグ同期の場合は1〜2分かかることがあります。
+          Jリーグ公式サイトからデータを取得中です。全リーグ同期の場合は数分かかることがあります。
         </p>
       )}
     </div>

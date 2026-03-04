@@ -99,3 +99,70 @@ export const POSITION_COLORS: Record<Position, string> = {
   FW: "bg-red-100 text-red-800",
   HC: "bg-purple-100 text-purple-800",
 };
+
+/** Club primary / secondary brand colors keyed by team ID */
+export const TEAM_COLORS: Record<number, { primary: string; secondary: string }> = {
+  // J1
+  120: { primary: "#B0283C", secondary: "#1A2456" }, // 鹿島
+  122: { primary: "#E30012", secondary: "#1A1A1A" }, // 浦和
+  132: { primary: "#E8D800", secondary: "#000000" }, // 柏
+  270: { primary: "#1753A0", secondary: "#E30012" }, // FC東京
+  123: { primary: "#00823C", secondary: "#000000" }, // 東京V
+  30532: { primary: "#005BAC", secondary: "#001E62" }, // 町田
+  86:  { primary: "#00AEEF", secondary: "#1A1A1A" }, // 川崎F
+  124: { primary: "#003087", secondary: "#CF142B" }, // 横浜FM
+  126: { primary: "#F07030", secondary: "#152978" }, // 清水
+  127: { primary: "#C8102E", secondary: "#EFA020" }, // 名古屋
+  134: { primary: "#6B1A3A", secondary: "#F5A020" }, // 京都
+  128: { primary: "#00195F", secondary: "#1A1A1A" }, // G大阪
+  133: { primary: "#D4154C", secondary: "#009EA6" }, // C大阪
+  136: { primary: "#CC0000", secondary: "#1A1A1A" }, // 神戸
+  30314: { primary: "#E8A000", secondary: "#1A3C72" }, // 岡山
+  129: { primary: "#7B2D8B", secondary: "#2A2A2A" }, // 広島
+  135: { primary: "#1B2FA0", secondary: "#1A1A1A" }, // 福岡
+  30531: { primary: "#E30012", secondary: "#003087" }, // 長崎
+  176: { primary: "#003087", secondary: "#E30012" }, // 水戸
+  121: { primary: "#F5C800", secondary: "#1A1A1A" }, // 千葉
+  // J2
+  276: { primary: "#E30012", secondary: "#1A1A1A" }, // 札幌
+  31219: { primary: "#004B8D", secondary: "#009640" }, // 八戸
+  238: { primary: "#F5C800", secondary: "#1A1A1A" }, // 仙台
+  30310: { primary: "#1B4FA0", secondary: "#E30012" }, // 秋田
+  294: { primary: "#E30012", secondary: "#F5C800" }, // 山形
+  31201: { primary: "#002D6E", secondary: "#009DE0" }, // いわき
+  30527: { primary: "#003087", secondary: "#E30012" }, // 栃木C
+  199: { primary: "#E87A11", secondary: "#001F5B" }, // 大宮
+  296: { primary: "#003087", secondary: "#8C8C8C" }, // 横浜FC
+  130: { primary: "#005BAC", secondary: "#F5D800" }, // 湘南
+  150: { primary: "#522785", secondary: "#FFFFFF" }, // 甲府
+  193: { primary: "#F57F20", secondary: "#002D80" }, // 新潟
+  30308: { primary: "#004B8D", secondary: "#FFFFFF" }, // 富山
+  131: { primary: "#6DB9E8", secondary: "#1A1A1A" }, // 磐田
+  30677: { primary: "#00A651", secondary: "#FFFFFF" }, // 藤枝
+  30116: { primary: "#004B8D", secondary: "#F5D800" }, // 徳島
+  30974: { primary: "#E30012", secondary: "#003087" }, // 今治
+  269: { primary: "#004B8D", secondary: "#F5D800" }, // 鳥栖
+  207: { primary: "#003087", secondary: "#F5D800" }, // 大分
+  31508: { primary: "#F07830", secondary: "#003087" }, // 宮崎
+  // J3
+  30674: { primary: "#E87010", secondary: "#1A1A1A" }, // 福島
+  30305: { primary: "#F07800", secondary: "#1A1A1A" }, // 栃木SC
+  30103: { primary: "#003087", secondary: "#E30012" }, // 群馬
+  30676: { primary: "#E30012", secondary: "#8C8C8C" }, // 相模原
+  30528: { primary: "#00843D", secondary: "#FFFFFF" }, // 松本
+  30535: { primary: "#E30012", secondary: "#F5C800" }, // 長野
+  30526: { primary: "#E30012", secondary: "#FFFFFF" }, // 金沢
+  30302: { primary: "#003087", secondary: "#E30012" }, // 岐阜
+  30312: { primary: "#F07800", secondary: "#FFFFFF" }, // 滋賀
+  30987: { primary: "#E30012", secondary: "#FFFFFF" }, // FC大阪
+  30985: { primary: "#1A6B38", secondary: "#F5D800" }, // 奈良
+  30000: { primary: "#E30012", secondary: "#003087" }, // 鳥取
+  30851: { primary: "#003087", secondary: "#FFFFFF" }, // 山口
+  30536: { primary: "#5B3A1E", secondary: "#E30012" }, // 讃岐
+  30148: { primary: "#F07800", secondary: "#003087" }, // 愛媛
+  31204: { primary: "#E30012", secondary: "#003087" }, // 高知
+  30313: { primary: "#F07800", secondary: "#1A1A1A" }, // 北九州
+  30303: { primary: "#E30012", secondary: "#FFFFFF" }, // 熊本
+  31042: { primary: "#8B0000", secondary: "#001F5B" }, // 鹿児島
+  30317: { primary: "#E30012", secondary: "#00A8A8" }, // 琉球
+};

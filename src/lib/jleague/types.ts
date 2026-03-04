@@ -89,15 +89,26 @@ export type Player = {
   teamId: number;
   teamName: string;
   teamLogo: string;
+  teamEmblemClass: string | null;
   leagueId: number;
   league: LeagueDivision;
   position: Position | null;
   number: number | null;
+  season: number | null;
   appearances: number | null;
   goals: number | null;
   assists: number | null;
   yellowCards: number | null;
   redCards: number | null;
+  previousTeams: string[] | null;
+};
+
+export type CompStat = { appearances: number | null; goals: number | null };
+
+export type SeasonStatRow = {
+  season: string;
+  team: string;
+  stats: { competition: string; appearances: number | null; goals: number | null }[];
 };
 
 export type CachedData = {

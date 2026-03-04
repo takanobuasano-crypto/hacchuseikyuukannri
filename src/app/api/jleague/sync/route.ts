@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAllPlayersFromJLeague } from "@/lib/jleague/scraper";
-import { writeCache } from "@/lib/jleague/cache";
+import { readCache, writeCache } from "@/lib/jleague/cache";
 import type { LeagueDivision } from "@/lib/jleague/types";
 import { CURRENT_SEASON } from "@/lib/jleague/constants";
 
@@ -9,9 +9,10 @@ export async function POST(request: NextRequest) {
   const leagueParam = body.leagues || request.nextUrl.searchParams.get("leagues") || "J1,J2,J3";
   const season = Number(body.season || request.nextUrl.searchParams.get("season")) || CURRENT_SEASON;
   const leagues = leagueParam.split(",") as LeagueDivision[];
+  const teamIds: number[] | undefined = body.teamIds;
 
   try {
-    const result = await fetchAllPlayersFromJLeague(leagues, season);
+    const result = await fetchAllPlayersFromJLeague(leagues, season, teamIds);
     if (result.players.length === 0 && result.failedTeams.length > 0) {
       return NextResponse.json({
         success: false,
@@ -19,8 +20,21 @@ export async function POST(request: NextRequest) {
         failedTeams: result.failedTeams,
       }, { status: 502 });
     }
+
+    let players = result.players;
+
+    // When syncing specific teams, merge with existing cache
+    if (teamIds && teamIds.length > 0) {
+      const existing = readCache();
+      if (existing) {
+        const fetchedTeamIds = new Set(teamIds);
+        const kept = existing.players.filter((p) => !fetchedTeamIds.has(p.teamId));
+        players = [...kept, ...result.players];
+      }
+    }
+
     writeCache({
-      players: result.players,
+      players,
       lastUpdated: new Date().toISOString(),
       season,
       fetchedLeagues: leagues,

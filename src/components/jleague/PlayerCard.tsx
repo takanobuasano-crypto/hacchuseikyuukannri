@@ -3,9 +3,12 @@
 import type { Player } from "@/lib/jleague/types";
 import { POSITION_COLORS, POSITION_LABELS } from "@/lib/jleague/constants";
 
-export default function PlayerCard({ player }: { player: Player }) {
+export default function PlayerCard({ player, onClick }: { player: Player; onClick?: () => void }) {
   return (
-    <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow overflow-hidden">
+    <div
+      className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow overflow-hidden cursor-pointer"
+      onClick={onClick}
+    >
       <div className="flex items-center gap-3 p-4">
         <img
           src={player.photo}
@@ -35,12 +38,11 @@ export default function PlayerCard({ player }: { player: Player }) {
 
       <div className="px-4 pb-3">
         <div className="flex items-center gap-2 mb-2">
-          <img
-            src={player.teamLogo}
-            alt={player.teamName}
-            loading="lazy"
-            className="w-5 h-5 object-contain"
-          />
+          {player.teamEmblemClass ? (
+            <span className={`embS ${player.teamEmblemClass} shrink-0`} />
+          ) : (
+            <span className="w-5 h-5 bg-gray-200 rounded shrink-0" />
+          )}
           <span className="text-sm text-gray-700 truncate">{player.teamName}</span>
         </div>
 
@@ -59,17 +61,31 @@ export default function PlayerCard({ player }: { player: Player }) {
           )}
         </div>
 
+        {player.previousTeams && player.previousTeams.length > 0 && (
+          <div className="mt-2 pt-2 border-t border-gray-100">
+            <p className="text-xs text-gray-400 mb-1">経歴</p>
+            <p className="text-xs text-gray-600 leading-relaxed">
+              {player.previousTeams.join(" → ")}
+            </p>
+          </div>
+        )}
+
         {(player.appearances !== null || player.goals !== null || player.assists !== null) && (
-          <div className="flex gap-3 mt-2 pt-2 border-t border-gray-100 text-xs text-gray-500">
-            {player.appearances !== null && <span>出場 {player.appearances}</span>}
-            {player.goals !== null && <span>得点 {player.goals}</span>}
-            {player.assists !== null && <span>アシスト {player.assists}</span>}
-            {player.yellowCards !== null && player.yellowCards > 0 && (
-              <span className="text-yellow-600">警告 {player.yellowCards}</span>
-            )}
-            {player.redCards !== null && player.redCards > 0 && (
-              <span className="text-red-600">退場 {player.redCards}</span>
-            )}
+          <div className="mt-2 pt-2 border-t border-gray-100">
+            <p className="text-xs text-gray-400 mb-1">
+              {player.season && `${player.season}年 `}{player.league}リーグ
+            </p>
+            <div className="flex gap-3 text-xs text-gray-500">
+              {player.appearances !== null && <span>出場 {player.appearances}</span>}
+              {player.goals !== null && <span>得点 {player.goals}</span>}
+              {player.assists !== null && <span>アシスト {player.assists}</span>}
+              {player.yellowCards !== null && player.yellowCards > 0 && (
+                <span className="text-yellow-600">警告 {player.yellowCards}</span>
+              )}
+              {player.redCards !== null && player.redCards > 0 && (
+                <span className="text-red-600">退場 {player.redCards}</span>
+              )}
+            </div>
           </div>
         )}
       </div>
