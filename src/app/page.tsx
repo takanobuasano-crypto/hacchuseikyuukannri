@@ -1,253 +1,471 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import type { Player, CacheStatus, LeagueDivision } from "@/lib/jleague/types";
-import { TEAMS } from "@/lib/jleague/constants";
-import SyncButton from "@/components/jleague/SyncButton";
-import PlayerCard from "@/components/jleague/PlayerCard";
-import PlayerModal from "@/components/jleague/PlayerModal";
-import ClubHeader from "@/components/jleague/ClubHeader";
-import LeagueStats from "@/components/jleague/LeagueStats";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
+import {
+  DndContext,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
+  PointerSensor,
+  closestCorners,
+  pointerWithin,
+  rectIntersection,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+} from "@dnd-kit/core";
+import { arrayMove } from "@dnd-kit/sortable";
+import KanbanSection from "@/components/kanban/KanbanSection";
+import KanbanCard from "@/components/kanban/KanbanCard";
+import Sidebar, { type SelectedMonth } from "@/components/kanban/Sidebar";
+import type { KanbanItem, KanbanSection as KanbanSectionType } from "@/components/kanban/types";
 
-const PAGE_SIZE = 30;
+// ---- Initial Data ----
+const initialSections: KanbanSectionType[] = [
+  {
+    id: "approval",
+    title: "稟議申請",
+    titleEn: "Approval Requests",
+    columns: [
+      {
+        id: "approval-pending",
+        label: "未申請",
+        color: "#6b7280",
+        items: [
+          {
+            id: "a1",
+            title: "×フジフィルムスーパーカップ",
+            columnId: "approval-pending",
+            period: 69,
+            month: 2,
+          },
+          {
+            id: "a2",
+            title: "×スポーツ新聞記事キャスト費・撮影費",
+            columnId: "approval-pending",
+            period: 69,
+            month: 3,
+          },
+        ],
+      },
+      { id: "approval-in-progress", label: "申請中", color: "#3b82f6", items: [] },
+      { id: "approval-approved",    label: "承認済",  color: "#22c55e", items: [] },
+    ],
+  },
+  {
+    id: "purchase",
+    title: "発注書",
+    titleEn: "Purchase Orders",
+    columns: [
+      { id: "purchase-circulating", label: "回覧中",           color: "#f59e0b", items: [] },
+      { id: "purchase-circulated",  label: "回覧済",            color: "#60a5fa", items: [] },
+      { id: "purchase-emailed",     label: "取引先へメール完了", color: "#22c55e", items: [] },
+    ],
+  },
+  {
+    id: "billing",
+    title: "請求処理",
+    titleEn: "Billing Processing",
+    columns: [
+      { id: "billing-unprocessed", label: "未処理", color: "#ef4444", items: [] },
+      {
+        id: "billing-processed",
+        label: "処理済",
+        color: "#22c55e",
+        items: [
+          {
+            id: "b1",
+            title: "2月【68-052】【電通】5-3月ラジオ時報スポット",
+            columnId: "billing-processed",
+            period: 69,
+            month: 2,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "store-billing",
+    title: "店舗請求",
+    titleEn: "Store Billing",
+    columns: [
+      { id: "store-billing-unprocessed", label: "未処理", color: "#ef4444", items: [] },
+      { id: "store-billing-processed",   label: "処理済", color: "#22c55e", items: [] },
+    ],
+  },
+];
 
-export default function JLeaguePage() {
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [status, setStatus] = useState<CacheStatus | null>(null);
-  const [search, setSearch] = useState("");
-  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [failedTeams, setFailedTeams] = useState<{ name: string; league: string }[]>([]);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+// ---- FilterBar ----
+type FilterBarProps = {
+  availablePeriods: number[];
+  availableMonths: number[];
+  filterPeriod: number | null;
+  filterMonth: number | null;
+  onPeriodChange: (v: number | null) => void;
+  onMonthChange: (v: number | null) => void;
+  onClearAll: () => void;
+};
 
-  const fetchStatus = useCallback(async () => {
-    try {
-      const res = await fetch("/api/jleague/status");
-      if (res.ok) {
-        setStatus(await res.json());
-      }
-    } catch {
-      // status fetch is optional
-    }
-  }, []);
+function PillButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`text-xs px-2.5 py-1 rounded-full border transition-colors whitespace-nowrap ${
+        active
+          ? "bg-[#2a3f5f] border-[#4a7abf] text-[#8abfff]"
+          : "bg-transparent border-[#2e2e2e] text-[#666] hover:border-[#444] hover:text-[#999]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
-  const fetchPlayers = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/jleague/players");
-      if (res.ok) {
-        const data = await res.json();
-        setPlayers(data.players ?? []);
-      } else if (res.status === 404) {
-        setPlayers([]);
-      } else {
-        setError("選手データの取得に失敗しました");
-      }
-    } catch {
-      setError("サーバーに接続できませんでした");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchStatus();
-    fetchPlayers();
-  }, [fetchStatus, fetchPlayers]);
-
-  const handleSync = async (leagues?: string, teamIds?: number[]) => {
-    setSyncing(true);
-    setError(null);
-    setFailedTeams([]);
-    try {
-      const res = await fetch("/api/jleague/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ leagues, teamIds }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? data?.message ?? "同期に失敗しました");
-        if (data?.failedTeams) setFailedTeams(data.failedTeams);
-        return;
-      }
-      if (data?.failedTeams?.length > 0) {
-        setFailedTeams(data.failedTeams);
-      }
-      await fetchPlayers();
-      await fetchStatus();
-      // Auto-filter to the synced team
-      if (teamIds && teamIds.length === 1) {
-        setSelectedTeamId(teamIds[0]);
-        setSearch("");
-      }
-    } catch {
-      setError("同期中にエラーが発生しました");
-    } finally {
-      setSyncing(false);
-    }
-  };
-
-  // Teams available in cache (for the dropdown)
-  const availableTeams = useMemo(() => {
-    const map = new Map<number, { id: number; name: string; league: LeagueDivision }>();
-    for (const p of players) {
-      if (!map.has(p.teamId)) {
-        map.set(p.teamId, { id: p.teamId, name: p.teamName, league: p.league });
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "ja"));
-  }, [players]);
-
-  const filtered = useMemo(() => {
-    let result = players;
-    if (selectedTeamId !== null) {
-      result = result.filter((p) => p.teamId === selectedTeamId);
-    }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      result = result.filter((p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.teamName.toLowerCase().includes(q) ||
-        (p.previousTeams && p.previousTeams.some((t) => t.toLowerCase().includes(q)))
-      );
-    }
-    return result;
-  }, [players, selectedTeamId, search]);
-
-  const leagueBreakdown = useMemo(() => {
-    const breakdown: Record<LeagueDivision, number> = { J1: 0, J2: 0, J3: 0 };
-    for (const p of filtered) {
-      breakdown[p.league]++;
-    }
-    return breakdown;
-  }, [filtered]);
-
-  const visible = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
-
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [search, selectedTeamId]);
-
-  const handleShowMore = () => {
-    setVisibleCount((prev) => prev + PAGE_SIZE);
-  };
+function FilterBar({
+  availablePeriods,
+  availableMonths,
+  filterPeriod,
+  filterMonth,
+  onPeriodChange,
+  onMonthChange,
+  onClearAll,
+}: FilterBarProps) {
+  const hasFilter = filterPeriod !== null || filterMonth !== null;
 
   return (
-    <>
-    {selectedPlayer && (
-      <PlayerModal player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />
-    )}
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50">
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-gray-900">Jリーグ 選手データベース</h1>
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 px-4 bg-[#1c1c1c] border border-[#252525] rounded-lg mb-6">
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-[#aaa] font-medium min-w-[20px]">期</span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {availablePeriods.map((p) => (
+            <PillButton
+              key={p}
+              active={filterPeriod === p}
+              onClick={() => onPeriodChange(filterPeriod === p ? null : p)}
+            >
+              第{p}期
+            </PillButton>
+          ))}
         </div>
+      </div>
 
-        {/* Sync */}
-        <SyncButton status={status} syncing={syncing} onSync={handleSync} />
+      <div className="w-px h-4 bg-[#2a2a2a] hidden sm:block" />
 
-        {/* Error */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 text-sm">
-            {error}
-          </div>
-        )}
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-[#aaa] font-medium min-w-[20px]">月</span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {availableMonths.map((m) => (
+            <PillButton
+              key={m}
+              active={filterMonth === m}
+              onClick={() => onMonthChange(filterMonth === m ? null : m)}
+            >
+              {m}月
+            </PillButton>
+          ))}
+        </div>
+      </div>
 
-        {/* Failed teams warning */}
-        {failedTeams.length > 0 && !error && (
-          <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-sm">
-            <p className="font-medium mb-1">一部のチームの取得に失敗しました（{failedTeams.length}チーム）:</p>
-            <p className="text-amber-600">
-              {failedTeams.map((t) => `${t.name}(${t.league})`).join("、")}
-            </p>
-          </div>
-        )}
+      {hasFilter && (
+        <button
+          onClick={onClearAll}
+          className="ml-auto flex items-center gap-1 text-xs text-[#555] hover:text-[#aaa] transition-colors"
+        >
+          <X size={12} />
+          フィルター解除
+        </button>
+      )}
+    </div>
+  );
+}
 
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <svg className="animate-spin w-8 h-8 text-emerald-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-          </div>
-        ) : players.length === 0 ? (
-          <div className="text-center py-20 text-gray-500">
-            <p className="text-lg mb-2">選手データがありません</p>
-            <p className="text-sm">上の「全リーグ同期」ボタンでデータを取得してください。</p>
-          </div>
-        ) : (
-          <>
-            {/* Club header banner */}
-            {selectedTeamId !== null && (
-              <ClubHeader teamId={selectedTeamId} players={players} />
-            )}
+// ---- localStorage key ----
+const STORAGE_KEY = "ringi-hacchu-sections";
 
-            {/* Club selector & Search */}
-            <div className="flex gap-2">
-              <select
-                value={selectedTeamId ?? ""}
-                onChange={(e) => setSelectedTeamId(e.target.value ? Number(e.target.value) : null)}
-                className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white min-w-[180px]"
-              >
-                <option value="">すべてのクラブ</option>
-                {(["J1", "J2", "J3"] as const).map((league) => {
-                  const teams = availableTeams.filter((t) => t.league === league);
-                  return teams.length > 0 ? (
-                    <optgroup key={league} label={league}>
-                      {teams.map((t) => (
-                        <option key={t.id} value={t.id}>{t.name}</option>
-                      ))}
-                    </optgroup>
-                  ) : null;
-                })}
-              </select>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="選手名・経歴で検索..."
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-              />
+// ---- Main Page ----
+export default function RingiHacchuPage() {
+  const [sections, setSections] = useState<KanbanSectionType[]>(initialSections);
+  const hasLoadedRef = useRef(false);
+  const [filterPeriod, setFilterPeriod] = useState<number | null>(null);
+  const [filterMonth, setFilterMonth] = useState<number | null>(null);
+  const [activeItem, setActiveItem] = useState<KanbanItem | null>(null);
+
+  // サイドバー選択中の月（将来的にボードデータの切り替えに使用）
+  const [selectedMonth, setSelectedMonth] = useState<SelectedMonth | null>(null);
+
+  // マウント後にlocalStorageからロード
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setSections(JSON.parse(saved) as KanbanSectionType[]);
+    } catch {
+      // 無視
+    }
+    hasLoadedRef.current = true;
+  }, []);
+
+  // sectionsが変化したとき、ロード完了後のみ保存（初期値での上書きを防ぐ）
+  useEffect(() => {
+    if (!hasLoadedRef.current) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sections));
+    } catch {
+      // localStorage が使えない環境では無視
+    }
+  }, [sections]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+  );
+
+  // カラム空白エリアへのドロップも確実に反応させるコリジョン検出
+  const collisionDetection: CollisionDetection = (args) => {
+    // ポインタが直接重なっているもの（空白エリア含む）を優先
+    const pointerCollisions = pointerWithin(args);
+    if (pointerCollisions.length > 0) return pointerCollisions;
+    // ポインタが外れている場合は矩形交差 → 最近傍コーナーの順でフォールバック
+    const rectCollisions = rectIntersection(args);
+    return rectCollisions.length > 0 ? rectCollisions : closestCorners(args);
+  };
+
+  // 全セクションからアイテム位置を検索
+  const findLocation = (id: string, secs: KanbanSectionType[]) => {
+    for (const section of secs) {
+      for (const col of section.columns) {
+        if (col.items.some((i) => i.id === id)) return { section, col };
+      }
+    }
+    return null;
+  };
+
+  const findColLocation = (colId: string, secs: KanbanSectionType[]) => {
+    for (const section of secs) {
+      const col = section.columns.find((c) => c.id === colId);
+      if (col) return { section, col };
+    }
+    return null;
+  };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    const loc = findLocation(String(event.active.id), sections);
+    setActiveItem(loc?.col.items.find((i) => i.id === event.active.id) ?? null);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveItem(null);
+    const { active, over } = event;
+    if (!over) return;
+
+    const activeId = String(active.id);
+    const overId   = String(over.id);
+    if (activeId === overId) return;
+
+    setSections((prev) => {
+      const srcLoc = findLocation(activeId, prev);
+      if (!srcLoc) return prev;
+
+      const dstLoc = findColLocation(overId, prev) ?? findLocation(overId, prev);
+      if (!dstLoc) return prev;
+
+      const { section: srcSection, col: srcCol } = srcLoc;
+      const { section: dstSection, col: dstCol } = dstLoc;
+      const movingItem = srcCol.items.find((i) => i.id === activeId)!;
+
+      // 同カラム内の並び替え
+      if (srcSection.id === dstSection.id && srcCol.id === dstCol.id) {
+        const oldIdx = srcCol.items.findIndex((i) => i.id === activeId);
+        const newIdx = srcCol.items.findIndex((i) => i.id === overId);
+        if (oldIdx === newIdx) return prev;
+        return prev.map((s) =>
+          s.id === srcSection.id
+            ? { ...s, columns: s.columns.map((c) => c.id === srcCol.id ? { ...c, items: arrayMove(c.items, oldIdx, newIdx) } : c) }
+            : s
+        );
+      }
+
+      // 別カラム or 別セクションへ移動
+      const overIdx  = dstCol.items.findIndex((i) => i.id === overId);
+      const insertAt = overIdx >= 0 ? overIdx : dstCol.items.length;
+
+      return prev.map((s) => {
+        if (s.id === srcSection.id && s.id === dstSection.id) {
+          // 同セクション・別カラム
+          return {
+            ...s,
+            columns: s.columns.map((c) => {
+              if (c.id === srcCol.id) return { ...c, items: c.items.filter((i) => i.id !== activeId) };
+              if (c.id === dstCol.id) {
+                const items = [...c.items];
+                items.splice(insertAt, 0, { ...movingItem, columnId: c.id });
+                return { ...c, items };
+              }
+              return c;
+            }),
+          };
+        }
+        if (s.id === srcSection.id) {
+          return { ...s, columns: s.columns.map((c) => c.id === srcCol.id ? { ...c, items: c.items.filter((i) => i.id !== activeId) } : c) };
+        }
+        if (s.id === dstSection.id) {
+          return {
+            ...s,
+            columns: s.columns.map((c) => {
+              if (c.id !== dstCol.id) return c;
+              const items = [...c.items];
+              items.splice(insertAt, 0, { ...movingItem, columnId: c.id });
+              return { ...c, items };
+            }),
+          };
+        }
+        return s;
+      });
+    });
+  };
+
+  const handleSectionUpdate = (updated: KanbanSectionType) => {
+    setSections((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+  };
+
+  // サイドバーの月選択 → フィルターも連動して更新
+  const handleSelectMonth = (m: SelectedMonth | null) => {
+    setSelectedMonth(m);
+    setFilterPeriod(m?.period ?? null);
+    setFilterMonth(m?.month ?? null);
+  };
+
+  // フィルターバーの「フィルター解除」→ サイドバー選択もリセット
+  const handleClearAll = () => {
+    setFilterPeriod(null);
+    setFilterMonth(null);
+    setSelectedMonth(null);
+  };
+
+  const FISCAL_MONTHS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
+
+  const availablePeriods = useMemo(() => {
+    const periods = new Set<number>();
+    for (const section of sections) {
+      for (const col of section.columns) {
+        for (const item of col.items) {
+          if (item.period !== undefined) periods.add(item.period);
+        }
+      }
+    }
+    return Array.from(periods).sort((a, b) => a - b);
+  }, [sections]);
+
+  // 現在表示中の月ラベル（トップバーに表示）
+  const currentLabel = selectedMonth
+    ? `第${selectedMonth.period}期 ${selectedMonth.year}年${selectedMonth.month}月`
+    : "稟議・発注・請求ボード";
+
+  return (
+    <div
+      className="h-screen flex overflow-hidden"
+      style={{ backgroundColor: "#191919", color: "#e0e0e0" }}
+    >
+      {/* ── Left Sidebar ── */}
+      <Sidebar selectedMonth={selectedMonth} onSelectMonth={handleSelectMonth} />
+
+      {/* ── Right: Top bar + Scrollable board ── */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Top Bar */}
+        <header className="h-[48px] flex-shrink-0 border-b border-[#252525] px-6 flex items-center gap-2">
+          <span className="text-xs text-[#aaa]">稟議・発注・請求ボード</span>
+          {selectedMonth && (
+            <>
+              <span className="text-[#555] text-xs">/</span>
+              <span className="text-xs text-white">{currentLabel}</span>
+            </>
+          )}
+        </header>
+
+        {/* Content: Main board (left) + Store billing (right) */}
+        <DndContext
+          id="main-board"
+          sensors={sensors}
+          collisionDetection={collisionDetection}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+        <div className="flex-1 flex overflow-hidden">
+
+          {/* ── Main Board (left) ── */}
+          <main className="flex-1 overflow-y-auto px-8 py-6">
+            <div className="mb-6">
+              <h1 className="text-xl font-bold text-white tracking-tight mb-1">
+                業務ステータス管理
+              </h1>
+              <p className="text-xs text-[#888]">
+                稟議申請・発注書・請求処理のフローを一元管理します
+              </p>
             </div>
 
-            {/* Stats */}
-            <LeagueStats total={players.length} filtered={filtered.length} leagueBreakdown={leagueBreakdown} />
+            <FilterBar
+              availablePeriods={availablePeriods}
+              availableMonths={FISCAL_MONTHS}
+              filterPeriod={filterPeriod}
+              filterMonth={filterMonth}
+              onPeriodChange={setFilterPeriod}
+              onMonthChange={setFilterMonth}
+              onClearAll={handleClearAll}
+            />
 
-            {/* Player Grid */}
-            {filtered.length === 0 ? (
-              <div className="text-center py-12 text-gray-500">
-                <p>条件に一致する選手が見つかりません</p>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {visible.map((player) => (
-                    <PlayerCard key={player.id} player={player} onClick={() => setSelectedPlayer(player)} />
-                  ))}
-                </div>
+            <div className="border-t border-[#252525] mb-6" />
 
-                {visibleCount < filtered.length && (
-                  <div className="flex justify-center pt-4">
-                    <button
-                      onClick={handleShowMore}
-                      className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm font-medium"
-                    >
-                      もっと表示（残り {filtered.length - visibleCount}人）
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        )}
+            {sections
+              .filter((s) => s.id !== "store-billing")
+              .map((section) => (
+                <KanbanSection
+                  key={section.id}
+                  section={section}
+                  onUpdate={handleSectionUpdate}
+                  filterPeriod={filterPeriod}
+                  filterMonth={filterMonth}
+                />
+              ))}
+          </main>
+
+          {/* ── Store Billing Panel (right) ── */}
+          <aside
+            className="w-[540px] flex-shrink-0 overflow-y-auto border-l border-[#252525] px-5 py-6"
+            style={{ backgroundColor: "#161616" }}
+          >
+            <div className="mb-4">
+              <h2 className="text-sm font-semibold text-white tracking-tight">店舗請求</h2>
+              <p className="text-[10px] text-[#666] mt-0.5">Store Billing</p>
+            </div>
+            <div className="border-t border-[#222] mb-4" />
+            {sections
+              .filter((s) => s.id === "store-billing")
+              .map((section) => (
+                <KanbanSection
+                  key={section.id}
+                  section={section}
+                  onUpdate={handleSectionUpdate}
+                  filterPeriod={filterPeriod}
+                  filterMonth={filterMonth}
+                  hideTitle
+                />
+              ))}
+          </aside>
+
+        </div>
+
+        <DragOverlay>
+          {activeItem && <KanbanCard item={activeItem} onUpdate={() => {}} />}
+        </DragOverlay>
+        </DndContext>
       </div>
     </div>
-    </>
   );
 }
