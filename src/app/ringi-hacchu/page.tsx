@@ -201,6 +201,7 @@ export default function RingiHacchuPage() {
 
   // サイドバー選択中の月（将来的にボードデータの切り替えに使用）
   const [selectedMonth, setSelectedMonth] = useState<SelectedMonth | null>(null);
+  const [showStoreBilling, setShowStoreBilling] = useState(false);
 
   // マウント後にlocalStorageからロード
   useEffect(() => {
@@ -363,6 +364,12 @@ export default function RingiHacchuPage() {
     return Array.from(periods).sort((a, b) => a - b);
   }, [sections]);
 
+  const storeBillingCount = useMemo(() => {
+    const s = sections.find((sec) => sec.id === "store-billing");
+    if (!s) return 0;
+    return s.columns.reduce((sum, col) => sum + col.items.length, 0);
+  }, [sections]);
+
   // 現在表示中の月ラベル（トップバーに表示）
   const currentLabel = selectedMonth
     ? `第${selectedMonth.period}期 ${selectedMonth.year}年${selectedMonth.month}月`
@@ -387,6 +394,21 @@ export default function RingiHacchuPage() {
               <span className="text-xs text-white">{currentLabel}</span>
             </>
           )}
+          <button
+            onClick={() => setShowStoreBilling((v) => !v)}
+            className={`ml-auto relative text-xs px-3 py-1 rounded border transition-colors ${
+              showStoreBilling
+                ? "bg-[#2a3f5f] border-[#4a7abf] text-[#8abfff]"
+                : "bg-transparent border-[#2e2e2e] text-[#666] hover:border-[#444] hover:text-[#999]"
+            }`}
+          >
+            店舗請求
+            {!showStoreBilling && storeBillingCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#ef4444] text-white text-[10px] leading-4 text-center">
+                {storeBillingCount}
+              </span>
+            )}
+          </button>
         </header>
 
         {/* Content: Main board (left) + Store billing (right) */}
@@ -436,28 +458,30 @@ export default function RingiHacchuPage() {
           </main>
 
           {/* ── Store Billing Panel (right) ── */}
-          <aside
-            className="w-[540px] flex-shrink-0 overflow-y-auto border-l border-[#252525] px-5 py-6"
-            style={{ backgroundColor: "#161616" }}
-          >
-            <div className="mb-4">
-              <h2 className="text-sm font-semibold text-white tracking-tight">店舗請求</h2>
-              <p className="text-[10px] text-[#666] mt-0.5">Store Billing</p>
-            </div>
-            <div className="border-t border-[#222] mb-4" />
-            {sections
-              .filter((s) => s.id === "store-billing")
-              .map((section) => (
-                <KanbanSection
-                  key={section.id}
-                  section={section}
-                  onUpdate={handleSectionUpdate}
-                  filterPeriod={filterPeriod}
-                  filterMonth={filterMonth}
-                  hideTitle
-                />
-              ))}
-          </aside>
+          {showStoreBilling && (
+            <aside
+              className="w-[540px] flex-shrink-0 overflow-y-auto border-l border-[#252525] px-5 py-6"
+              style={{ backgroundColor: "#161616" }}
+            >
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold text-white tracking-tight">店舗請求</h2>
+                <p className="text-[10px] text-[#666] mt-0.5">Store Billing</p>
+              </div>
+              <div className="border-t border-[#222] mb-4" />
+              {sections
+                .filter((s) => s.id === "store-billing")
+                .map((section) => (
+                  <KanbanSection
+                    key={section.id}
+                    section={section}
+                    onUpdate={handleSectionUpdate}
+                    filterPeriod={filterPeriod}
+                    filterMonth={filterMonth}
+                    hideTitle
+                  />
+                ))}
+            </aside>
+          )}
 
         </div>
 
