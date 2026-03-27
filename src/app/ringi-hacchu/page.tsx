@@ -22,79 +22,7 @@ import Sidebar, { type SelectedMonth } from "@/components/kanban/Sidebar";
 import type { KanbanItem, KanbanSection as KanbanSectionType } from "@/components/kanban/types";
 
 // ---- Initial Data ----
-const initialSections: KanbanSectionType[] = [
-  {
-    id: "approval",
-    title: "稟議申請",
-    titleEn: "Approval Requests",
-    columns: [
-      {
-        id: "approval-pending",
-        label: "未申請",
-        color: "#6b7280",
-        items: [
-          {
-            id: "a1",
-            title: "×フジフィルムスーパーカップ",
-            columnId: "approval-pending",
-            period: 69,
-            month: 2,
-          },
-          {
-            id: "a2",
-            title: "×スポーツ新聞記事キャスト費・撮影費",
-            columnId: "approval-pending",
-            period: 69,
-            month: 3,
-          },
-        ],
-      },
-      { id: "approval-in-progress", label: "申請中", color: "#3b82f6", items: [] },
-      { id: "approval-approved",    label: "承認済",  color: "#22c55e", items: [] },
-    ],
-  },
-  {
-    id: "purchase",
-    title: "発注書",
-    titleEn: "Purchase Orders",
-    columns: [
-      { id: "purchase-circulating", label: "回覧中",           color: "#f59e0b", items: [] },
-      { id: "purchase-circulated",  label: "回覧済",            color: "#60a5fa", items: [] },
-      { id: "purchase-emailed",     label: "取引先へメール完了", color: "#22c55e", items: [] },
-    ],
-  },
-  {
-    id: "billing",
-    title: "請求処理",
-    titleEn: "Billing Processing",
-    columns: [
-      { id: "billing-unprocessed", label: "未処理", color: "#ef4444", items: [] },
-      {
-        id: "billing-processed",
-        label: "処理済",
-        color: "#22c55e",
-        items: [
-          {
-            id: "b1",
-            title: "2月【68-052】【電通】5-3月ラジオ時報スポット",
-            columnId: "billing-processed",
-            period: 69,
-            month: 2,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "store-billing",
-    title: "店舗請求",
-    titleEn: "Store Billing",
-    columns: [
-      { id: "store-billing-unprocessed", label: "未処理", color: "#ef4444", items: [] },
-      { id: "store-billing-processed",   label: "処理済", color: "#22c55e", items: [] },
-    ],
-  },
-];
+const initialSections: KanbanSectionType[] = [{"id":"approval","title":"稟議申請","titleEn":"Approval Requests","columns":[{"id":"approval-pending","label":"未申請","color":"#6b7280","items":[{"id":"item-1772618002198","title":"4-5月単発TVタイム","columnId":"approval-pending","period":69,"month":4},{"id":"item-1772618216727","title":"鹿島アカデミー練習場広告","columnId":"approval-pending","period":69,"month":10},{"id":"item-1772618076670","title":"4月ラジオスポット","columnId":"approval-pending","period":69,"month":4},{"id":"item-1773280606319","title":"セールTV素材　送稿費","columnId":"approval-pending","period":69,"month":4}]},{"id":"approval-in-progress","label":"申請中","color":"#3b82f6","items":[{"id":"item-1772618088810","title":"4-5月セールWEB広告","columnId":"approval-in-progress","period":69,"month":4},{"id":"item-1773790911673","title":"長崎・沖縄ラジオ4-6月","columnId":"approval-in-progress","period":69,"month":4}]},{"id":"approval-approved","label":"承認済","color":"#22c55e","items":[]}]},{"id":"purchase","title":"発注書","titleEn":"Purchase Orders","columns":[{"id":"purchase-circulating","label":"回覧中","color":"#f59e0b","items":[{"id":"item-1773280642256","title":"【68-736】【日本経済広告社】TVer4-9月広告","columnId":"purchase-circulating","period":69,"month":4}]},{"id":"purchase-circulated","label":"回覧済","color":"#60a5fa","items":[{"id":"item-1772618128013","title":"浅賀）JAFメイト","columnId":"purchase-circulated","period":69,"month":4}]},{"id":"purchase-emailed","label":"取引先へメール完了","color":"#22c55e","items":[{"id":"item-1772618169733","title":"【68-614】【博報堂】4-5月TVスポット出稿","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772618010719","title":"【68-683】【サンヨー】4月度ＣＳ放送広告CM出稿","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772618021253","title":"【68-684】【スタディオン】4月鹿島スタジアムLED看板","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772618036669","title":"【68-685】【スタディオン】鹿島アカデミー練習場広告","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772618149021","title":"【68-686】【電通】2026年4月-2027年3月度ラジオ時報スポット","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772618066037","title":"【68-687】【読売広告社】TOKYO FM系列ラジオ番組提供広告（4月～9月分）","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772618117469","title":"【68-706】【ビーブレーブ】4月スポーツ新聞広告","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772617992029","title":"【68-707】【読売広告社】4月TVタイム（レギュラー）","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1772618049429","title":"【68-709】【読売広告社】4月各セール素材制作","columnId":"purchase-emailed","period":69,"month":4},{"id":"item-1774312315807","title":"【68-708】【博報堂】4月TVタイム（レギュラー）","columnId":"purchase-emailed","period":69,"month":4}]}]},{"id":"billing","title":"請求処理","titleEn":"Billing Processing","columns":[{"id":"billing-unprocessed","label":"未処理","color":"#ef4444","items":[{"id":"item-1772618182596","title":"【68-545】【楽天野球団】2026年シーズン球場内広告","columnId":"billing-unprocessed","period":69,"month":4},{"id":"item-1772618192069","title":"日本広告審査機構　年会費","columnId":"billing-unprocessed","period":69,"month":4}]},{"id":"billing-processed","label":"処理済","color":"#22c55e","items":[]}]},{"id":"store-billing","title":"店舗請求","titleEn":"Store Billing","columns":[{"id":"store-billing-unprocessed","label":"未処理","color":"#ef4444","items":[{"id":"item-1773801966320","title":"長崎・沖縄ラジオ4月分","columnId":"store-billing-unprocessed","period":69,"month":4},{"id":"item-1773801972626","title":"長崎・沖縄ラジオ5月分","columnId":"store-billing-unprocessed","period":69,"month":5},{"id":"item-1773801993482","title":"長崎・沖縄ラジオ6月分","columnId":"store-billing-unprocessed","period":69,"month":6}]},{"id":"store-billing-processed","label":"処理済","color":"#22c55e","items":[]}]}];
 
 // ---- FilterBar ----
 type FilterBarProps = {
@@ -190,6 +118,8 @@ function FilterBar({
 
 // ---- localStorage key ----
 const STORAGE_KEY = "ringi-hacchu-sections";
+const DATA_VERSION = 2; // initialSections を更新したらインクリメント
+const VERSION_KEY = "ringi-hacchu-version";
 
 // ---- Main Page ----
 export default function RingiHacchuPage() {
@@ -201,13 +131,24 @@ export default function RingiHacchuPage() {
 
   // サイドバー選択中の月（将来的にボードデータの切り替えに使用）
   const [selectedMonth, setSelectedMonth] = useState<SelectedMonth | null>(null);
-  const [showStoreBilling, setShowStoreBilling] = useState(false);
+  const [showStoreBilling, setShowStoreBilling] = useState(true);
+  const [storeBillingWidth, setStoreBillingWidth] = useState(540);
+  const isResizing = useRef(false);
+  const resizeStartX = useRef(0);
+  const resizeStartWidth = useRef(0);
 
-  // マウント後にlocalStorageからロード
+  // マウント後にlocalStorageからロード（バージョンが古い場合はinitialSectionsを使用）
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setSections(JSON.parse(saved) as KanbanSectionType[]);
+      const savedVersion = Number(localStorage.getItem(VERSION_KEY) ?? 0);
+      if (savedVersion >= DATA_VERSION) {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) setSections(JSON.parse(saved) as KanbanSectionType[]);
+      } else {
+        // バージョンが古い→initialSectionsで上書き保存
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialSections));
+        localStorage.setItem(VERSION_KEY, String(DATA_VERSION));
+      }
     } catch {
       // 無視
     }
@@ -223,6 +164,31 @@ export default function RingiHacchuPage() {
       // localStorage が使えない環境では無視
     }
   }, [sections]);
+
+  const handleResizeStart = (e: React.MouseEvent) => {
+    isResizing.current = true;
+    resizeStartX.current = e.clientX;
+    resizeStartWidth.current = storeBillingWidth;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    e.preventDefault();
+
+    const onMouseMove = (ev: MouseEvent) => {
+      if (!isResizing.current) return;
+      const delta = resizeStartX.current - ev.clientX;
+      const newWidth = Math.max(280, Math.min(900, resizeStartWidth.current + delta));
+      setStoreBillingWidth(newWidth);
+    };
+    const onMouseUp = () => {
+      isResizing.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -394,9 +360,10 @@ export default function RingiHacchuPage() {
               <span className="text-xs text-white">{currentLabel}</span>
             </>
           )}
+          <span className="ml-auto text-sm text-white font-mono bg-[#222] px-2.5 py-1 rounded">v{DATA_VERSION}</span>
           <button
             onClick={() => setShowStoreBilling((v) => !v)}
-            className={`ml-auto relative text-xs px-3 py-1 rounded border transition-colors ${
+            className={`relative text-xs px-3 py-1 rounded border transition-colors ${
               showStoreBilling
                 ? "bg-[#2a3f5f] border-[#4a7abf] text-[#8abfff]"
                 : "bg-transparent border-[#2e2e2e] text-[#666] hover:border-[#444] hover:text-[#999]"
@@ -459,9 +426,18 @@ export default function RingiHacchuPage() {
 
           {/* ── Store Billing Panel (right) ── */}
           {showStoreBilling && (
+            <>
+            {/* Resize handle */}
+            <div
+              onMouseDown={handleResizeStart}
+              className="w-1 flex-shrink-0 cursor-col-resize bg-[#252525] hover:bg-[#4a7abf] transition-colors relative group"
+              title="ドラッグで幅を調整"
+            >
+              <div className="absolute inset-y-0 -left-1 -right-1" />
+            </div>
             <aside
-              className="w-[540px] flex-shrink-0 overflow-y-auto border-l border-[#252525] px-5 py-6"
-              style={{ backgroundColor: "#161616" }}
+              className="flex-shrink-0 overflow-y-auto px-5 py-6"
+              style={{ backgroundColor: "#161616", width: storeBillingWidth }}
             >
               <div className="mb-4">
                 <h2 className="text-sm font-semibold text-white tracking-tight">店舗請求</h2>
@@ -481,6 +457,7 @@ export default function RingiHacchuPage() {
                   />
                 ))}
             </aside>
+            </>
           )}
 
         </div>

@@ -58,7 +58,7 @@ export default function Sidebar({ selectedMonth, onSelectMonth }: Props) {
     selectedMonth?.month === month;
 
   const handleMonthClick = (period: number, year: number, month: number) => {
-    onSelectMonth(isActive(period, year, month) ? null : { period, year, month });
+    onSelectMonth({ period, year, month });
   };
 
   return (
